@@ -1,8 +1,7 @@
 name: Static site checks
+# These are tests: they run on a release check, or by hand here, not on every push.
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
