@@ -1363,11 +1363,11 @@ const minePanels=new Set();
 function rpc(name,body,signal){
   return fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:'POST',signal,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
 }
-function spotLine({place,friends,climbed}){
+function spotLine({place,friends,climbed,friend_cap:cap}){
   const joined=`${friends.toLocaleString()} ${friends===1?'friend':'friends'} joined.`;
-  if(!friends)return place===1?'Front of the queue. Bring your duo anyway.':'Each friend who joins with your link moves you up the queue. Four friends max.';
+  if(!friends)return place===1?'Front of the queue. Bring your duo anyway.':'Each friend who joins with your link moves you up the queue. '+`${cap} ${cap===1?'friend':'friends'} max.`;
   const jump=climbed>0?` Up ${climbed.toLocaleString()} in the queue.`:'';
-  return joined+jump+(friends>=4?" That's as far as friends can carry you.":'');
+  return joined+jump+(friends>=cap?" That's as far as friends can carry you.":'');
 }
 function showSpot(success,seat,msg){
   const link=`seer.coach/?duo=${seat.code}`;
@@ -1464,8 +1464,9 @@ function wire(boxId,successId){
       if(res.ok){done();return;}
       if(res.status===409){done("You're already on the list. The Seer doesn't forget.");return;}
       throw new Error(res.status);
-    }catch(err){btn.disabled=false;btn.textContent=orig;note.className='note err';note.textContent='The veil flickered. Try once more.';}
-    finally{clearTimeout(timeout);}
+    }catch(err){note.className='note err';note.textContent='The veil flickered. Try once more.';}
+    // Also after success: the form comes back if this signup is later removed.
+    finally{clearTimeout(timeout);btn.disabled=false;btn.textContent=orig;}
   });
 }
 wire('wlHero','successHero');

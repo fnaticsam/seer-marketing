@@ -23,7 +23,10 @@ Nav (Demo/Why/Product/How + CTA) → Hero (headline, waitlist form #1, "Watch Se
 Until that migration is applied, signup falls back to the plain insert above and shows no place or invite link.
 - Joining goes through `join_waitlist()`. It returns the person's place and their link, `seer.coach/?duo=<code>`. Each friend who joins is worth 10 places, up to four friends.
 - A place is shown only to the device holding the private token (`localStorage` key `seer-seat`). The database keeps a hash of it. A new device, or an address that joined before the migration, sees "already on the list" because without email confirmation we can't tell who is asking.
-- Made-up addresses can still count as friends. The four-friend cap limits that to 40 places.
+- To change the 10 places or the four-friend cap, edit `waitlist_private.rules` at the top of the migration (or `create or replace` that view once it is live). Nothing else holds those numbers.
+- Places come from each person's position among those still on the list, so failed or deleted signups leave no gaps.
+- Made-up addresses, +tags and other people's address variants can still count as friends; only the inviter's own variants don't. Refusing the rest would reveal who is on the list. The four-friend cap limits the gain to 40 places.
+- With the migration applied, a visitor's plain insert may add only one row per request.
 - To see the queue in order, run `select * from waitlist_private.queue order by place;` in the dashboard.
 - Undo: `db/rollback/20261225_invite_your_duo.sql`.
 
