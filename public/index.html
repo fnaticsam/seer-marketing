@@ -888,14 +888,16 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function(){
   const gate=document.getElementById('gate');
   const KEY='seer-gate', HASH='076a89c23179cedfc61171fe400ecf01fb76b9a48a68fb82dd0cd688d684d900';
-  if(localStorage.getItem(KEY)==='ok'){gate.remove();return;}
+  // Blocked browser storage throws: ask again next visit rather than break the page.
+  const store={get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},set(){try{localStorage.setItem(KEY,'ok');}catch(e){}}};
+  if(store.get()==='ok'){gate.remove();return;}
   document.body.classList.add('gated');scrollTo(0,0);
   const box=gate.querySelector('.gate-box'),form=gate.querySelector('form'),input=gate.querySelector('input'),note=gate.querySelector('.gate-note');
   async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(await sha(input.value.trim().toLowerCase())===HASH){
-      localStorage.setItem(KEY,'ok');
+      store.set();
       document.body.classList.remove('gated');
       gate.classList.add('off');
       setTimeout(()=>gate.remove(),600);
