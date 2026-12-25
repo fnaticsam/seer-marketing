@@ -72,12 +72,13 @@ a:focus-visible,button:focus-visible,summary:focus-visible,.demo-panel:focus-vis
 }
 
 /* ── layout ── */
-.shell{position:relative;z-index:10}
+.shell{position:relative;z-index:10;overflow-x:clip}
 .wrap{width:min(1200px,92vw);margin:0 auto}
 section{position:relative}
 .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;color:#28D397;margin-bottom:16px;display:inline-flex;align-items:center;gap:10px}
 .eyebrow::before{content:"";width:26px;height:2px;background:#28D397}
-h2.title{font-family:'Oswald',sans-serif;font-weight:600;font-size:clamp(28px,4.4vw,48px);line-height:1.1;letter-spacing:var(--display-ls);text-transform:uppercase;max-width:18ch}
+h2.title{font-family:'Oswald',sans-serif;font-weight:600;font-size:clamp(28px,4.4vw,48px);line-height:1.1;letter-spacing:var(--display-ls);text-transform:uppercase;max-width:24ch}
+h2.title .gt{display:inline-block}
 .lead{color:var(--muted);font-size:clamp(15px,1.5vw,18px);font-weight:300;max-width:54ch;margin-top:18px;line-height:1.65}
 .gt{color:#28D397}
 
@@ -116,6 +117,10 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .hero h1{font-family:'Oswald',sans-serif;font-weight:600;font-size:clamp(32px,4.6vw,58px);line-height:1.08;letter-spacing:var(--display-ls);text-transform:uppercase;max-width:26ch;text-wrap:balance}
 .hero .sub{color:var(--muted);font-size:clamp(15px,1.7vw,18px);font-weight:300;max-width:52ch;margin-top:18px;line-height:1.55}
 .hero .demo-link{margin-top:18px}
+
+/* scramble: the real word holds the space, random letters sit on top */
+.scr{position:relative;display:inline-block;color:transparent}
+.scr i{position:absolute;inset:0;font-style:normal;white-space:nowrap;color:#28D397}
 
 /* ── scrolling ribbon ── */
 .ribbon{position:relative;left:-5%;width:110%;overflow:hidden;padding:13px 0;margin:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,#28D397 6%,var(--card));transform:rotate(-1.3deg)}
@@ -160,11 +165,13 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .demo-shell.paused .demo-tab.playing::after{animation-play-state:paused}
 @keyframes demoProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .demo-tab .short{display:none}
-.demo-stage{min-height:430px}
+.demo-stage{min-height:430px;display:grid;grid-template-columns:minmax(0,1fr)}
+/* stacked, so the stage is as tall as its tallest tab and the page never jumps */
+.demo-stage>.demo-panel{grid-area:1/1}
 .demo-panel{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:430px}
 .demo-panel.profile{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
 .demo-panel.three{grid-template-columns:minmax(0,3fr) minmax(0,6.5fr) minmax(0,3fr)}
-.demo-panel[hidden]{display:none}
+.demo-panel[hidden]{visibility:hidden}
 /* draft side rails + centre feed */
 .dg-side{padding:18px 14px;display:flex;flex-direction:column;gap:8px;justify-content:center;border-right:1px solid var(--line-soft);min-width:0}
 .dg-side.red{border-right:0;border-left:1px solid var(--line-soft)}
@@ -289,6 +296,7 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .d-flag.f-ok{color:var(--pink-soft);border:1px solid rgba(40,211,151,.35);background:rgba(40,211,151,.08)}
 .d-flags.in .d-flag{opacity:1}
 .d-flags.in .d-flag:nth-child(2){transition-delay:.3s}
+#panel-post .dc{padding-bottom:40px}
 .demo-cta{display:inline-block;margin-top:7px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;color:var(--pink);opacity:0;transition:opacity .5s}
 .demo-cta.in{opacity:1}
 .demo-cta[hidden]{display:none}
@@ -296,7 +304,8 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .demo-exit{margin-top:38px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .demo-exit .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 @media(max-width:720px){
-  .demo-panel{grid-template-columns:1fr;min-height:0}
+  .demo-panel,.demo-panel.profile{grid-template-columns:minmax(0,1fr);min-height:0}
+  .d-map{max-width:160px}
   .demo-stage{min-height:520px}
   .dg{border-right:0;border-bottom:1px solid var(--line-soft);padding:16px;gap:10px}
   .d-full{display:none}
@@ -484,11 +493,24 @@ s.orb{position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer
 .btn-ghost .orb{--orbc:var(--pink)}
 .btn-primary .orb{--orbc:color-mix(in srgb,#fff 60%,#28D397)}
 
+/* phone: 44px targets; 16px fields stop iOS zooming in on focus */
+@media(max-width:760px){
+  .btn,.demo-controls .btn,.demo-tab,.d-jump{min-height:44px}
+  .d-jump{align-items:flex-end;padding-bottom:6px}
+  .fq-exit{padding:11px 0;margin-top:15px}
+  .wl-form input,.gate-form input{font-size:16px}
+}
+
 /* reveal */
 .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
 
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.cta-eye .lid{transform:scaleY(0)}#dChamps .d-tile{opacity:1}.d-vic.stamp{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.cta-eye .lid{transform:scaleY(0)}#dChamps .d-tile{opacity:1}.d-vic.stamp{opacity:1;transform:none}
+  .demo-stage>.demo-panel[hidden]{display:none}
+  .demo-panel .dc{max-height:none;overflow:visible}
+  .s-lid{transform:scaleY(0)}.s-line,.ic-list .tick,.ic-ring .sweep{stroke-dashoffset:0}.s-dots{opacity:0}.s-tip{opacity:1}
+}
+@media (hover:none){.ic-list .tick{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -775,7 +797,7 @@ s.orb{position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer
           </g>
           <g class="anim s-tip">
             <rect x="8" y="28" width="104" height="24" rx="12" fill="rgba(40,211,151,.1)" stroke="rgba(40,211,151,.45)"/>
-            <text x="60" y="44" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="9" fill="#D9FFF0">Jungler topside — back off</text>
+            <text x="60" y="44" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="7" fill="#D9FFF0">Jungler top — back off</text>
           </g>
         </svg><div class="n">03 / SPEAK</div><h3>It <span class="em">speaks</span></h3><p>Advice streams into your overlay word by word, like a coach who's actually typing at you — not another wall of stats. Before to prep, during to adjust, after to stop coping and start fixing.</p></div>
     </div>
@@ -807,7 +829,7 @@ s.orb{position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer
   <section class="band center"><div class="wrap center">
     <div class="rv center">
       <span class="eyebrow">The receipts</span>
-      <h2 class="title" style="text-align:center">Built on Gemini. Shipped on Overwolf. <span class="gt">Supported by Fnatic.</span></h2>
+      <h2 class="title" style="text-align:center;text-wrap:balance">Built on Gemini. Shipped on Overwolf. <span class="gt">Supported by Fnatic.</span></h2>
     </div>
     <div class="grid3">
       <div class="card a-purple rv"><div class="ic brand"><img src="/logos/gemini.svg" alt="Google Gemini" loading="lazy" /><span class="shim"></span></div><h3>Gemini</h3><p>The brains. The model fast enough to keep up with a live teamfight.</p></div>
@@ -954,12 +976,17 @@ addEventListener('scroll',()=>{nav.classList.toggle('solid',scrollY>20)},{passiv
   if(REDUCED)return;
   const el=document.querySelector('h1 .gt');if(!el)return;
   const final=el.textContent,chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ/\\<>·▓';let frame=0;
-  const q=final.split('').map((c,i)=>({c,start:i*2,end:i*2+12}));
+  const q=[];let i=0;el.textContent='';
+  final.split(' ').forEach((word,n)=>{
+    if(n){el.append(' ');i++;}
+    const box=document.createElement('span'),top=document.createElement('i');
+    box.className='scr';top.setAttribute('aria-hidden','true');box.append(word,top);el.append(box);
+    q.push({top,letters:[...word].map(c=>({c,start:i*2,end:i++*2+12}))});
+  });
   (function tick(){
-    let out='',done=0;
-    q.forEach(o=>{if(o.c===' '){out+=' ';done++;return;}if(frame>=o.end){out+=o.c;done++;}else if(frame>=o.start){out+=chars[Math.floor(Math.random()*chars.length)];}});
-    el.textContent=out;
-    if(done<q.length){frame++;requestAnimationFrame(tick);}else el.textContent=final;
+    let left=0;
+    q.forEach(({top,letters})=>{top.textContent=letters.map(o=>{if(frame>=o.end)return o.c;left++;return frame>=o.start?chars[Math.floor(Math.random()*chars.length)]:'';}).join('');});
+    if(left){frame++;requestAnimationFrame(tick);}else el.textContent=final;
   })();
 })();
 
