@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const html=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
 const hero=html.slice(html.indexOf('/* hero motion:'),html.indexOf('/* headline scramble */'));
-const cards=html.slice(html.indexOf('/* card cursor-spotlight and'),html.indexOf('/* final-CTA eye:'));
+const cards=html.slice(html.indexOf('/* card cursor-spotlight'),html.indexOf('/* final-CTA eye:'));
 function fixture(reduced=false){
  let next=0,rectReads=0;const intervals=new Map(),timeouts=new Map(),frames=new Map(),observers=[],listeners={};
  const node=()=>{const values=new Set();return {style:{setProperty(k,v){this[k]=v;}},classList:{add:x=>values.add(x),remove:x=>values.delete(x),contains:x=>values.has(x),toggle:(x,on)=>on?values.add(x):values.delete(x)},getBoundingClientRect(){rectReads++;return {left:0,top:0,width:100,height:100};}};};
@@ -38,12 +38,6 @@ test('spotlight applies the latest pointer once per frame and clears on exit',()
 test('hidden documents cancel pending spotlight work',()=>{
  const f=fixture();vm.runInNewContext(cards,f.context);f.send('mousemove',{target:{closest:()=>f.card},clientX:1,clientY:1});f.context.document.hidden=true;f.send('visibilitychange');assert.equal(f.frames.size,0);assert.equal(f.reads(),0);
  f.send('mousemove',{target:{closest:()=>f.card},clientX:1,clientY:1});assert.equal(f.frames.size,0);
-});
-test('step animation activation follows section and document visibility',()=>{
- const f=fixture();vm.runInNewContext(cards,f.context);f.visible(0,true);assert.equal(f.step.classList.contains('motion-active'),true);
- f.context.document.hidden=true;f.send('visibilitychange');assert.equal(f.step.classList.contains('motion-active'),false);
- f.context.document.hidden=false;f.send('visibilitychange');assert.equal(f.step.classList.contains('motion-active'),true);
- f.visible(0,false);assert.equal(f.step.classList.contains('motion-active'),false);
 });
 test('reduced motion schedules no decorative work',()=>{
  const f=fixture(true);vm.runInNewContext(hero+cards,f.context);assert.equal(f.observers.length,0);assert.equal(f.intervals.size,0);f.send('mousemove',{});assert.equal(f.frames.size,0);
