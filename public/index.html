@@ -492,7 +492,12 @@ s.orb{position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer
 .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
 
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.cta-eye .lid{transform:scaleY(0)}#dChamps .d-tile{opacity:1}.d-vic.stamp{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}.cta-eye .lid{transform:scaleY(0)}#dChamps .d-tile{opacity:1}.d-vic.stamp{opacity:1;transform:none}
+  .demo-stage>.demo-panel[hidden]{display:none}
+  .demo-panel .dc{max-height:none;overflow:visible}
+  .s-lid{transform:scaleY(0)}.s-line,.ic-list .tick,.ic-ring .sweep{stroke-dashoffset:0}.s-dots{opacity:0}.s-tip{opacity:1}
+}
+@media (hover:none){.ic-list .tick{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
