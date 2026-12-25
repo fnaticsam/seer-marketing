@@ -498,6 +498,16 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .success p{color:var(--muted);font-size:14.5px;max-width:34ch;line-height:1.6;font-weight:300}
 .success .share{display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;justify-content:center}
 .success .share .btn{padding:9px 16px;font-size:13px}
+.success .spot{display:none;font-family:'Oswald',sans-serif;font-weight:600;font-size:clamp(56px,9vw,76px);line-height:1;color:var(--pink);font-variant-numeric:tabular-nums;text-shadow:0 0 36px rgba(40,211,151,.32)}
+.success .invite{display:none;align-items:center;width:min(460px,92vw);margin-top:4px}
+.success .invite span{flex:1;min-width:0;padding:0 6px 0 12px;font-size:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:all;-webkit-user-select:all}
+.success .invite .btn{min-width:112px;min-height:44px}
+@media(max-width:480px){.success .invite{flex-wrap:wrap}.success .invite span{flex-basis:100%;padding:12px 0;text-align:center}.success .invite .btn{flex:1}}
+.success.placed{margin-top:22px}
+.success.placed p{text-wrap:balance}
+.success.placed .spot{display:block}
+.success.placed .invite{display:flex}
+.success.placed .ch,.success.placed .share .share-copy,.success.placed .share-sub:not(.warn){display:none}
 .success .share-sub{color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace;letter-spacing:.04em}
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
@@ -1341,15 +1351,76 @@ async function loadCount(){
 }
 loadCount();
 
+/* queue place and invite link: the token that shows a place lives only on this device */
+const saved={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}},drop(k){try{localStorage.removeItem(k);}catch(e){}}};
+const isCode=c=>/^[0-9a-f]{12}$/.test(c||'');
+// Kept from arrival, so an invite survives the password screen, a reload or a wander round the site.
+let invite=new URLSearchParams(location.search).get('duo');
+if(isCode(invite))saved.set('seer-duo',invite);else invite=saved.get('seer-duo');
+let mine=null;
+try{const m=JSON.parse(saved.get('seer-seat'));if(m&&/^[0-9a-f]{32}$/.test(m.token)&&isCode(m.code)&&m.place>0)mine=m;}catch(e){}
+const minePanels=new Set();
+function rpc(name,body,signal){
+  return fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`,{method:'POST',signal,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+}
+function spotLine({place,friends,climbed,friend_cap:cap}){
+  const joined=`${friends.toLocaleString()} ${friends===1?'friend':'friends'} joined.`;
+  if(!friends)return place===1?'Front of the queue. Bring your duo anyway.':'Each friend who joins with your link moves you up the queue. '+`${cap} ${cap===1?'friend':'friends'} max.`;
+  const jump=climbed>0?` Up ${climbed.toLocaleString()} in the queue.`:'';
+  return joined+jump+(friends>=cap?" That's as far as friends can carry you.":'');
+}
+function showSpot(success,seat,msg){
+  const link=`seer.coach/?duo=${seat.code}`;
+  success.classList.add('placed');
+  success.querySelector('h3').textContent='The Seer has you at';
+  success.querySelector('.spot').textContent='#'+seat.place.toLocaleString();
+  success.querySelector('h3~p').textContent=msg||spotLine(seat);
+  success.querySelector('.invite span').textContent=link;
+  const post=success.querySelector('.share a'),url=new URL(post.href);
+  url.searchParams.set('url','https://'+link);post.href=url;
+}
+function keepMine(seat){mine=seat;return saved.set('seer-seat',JSON.stringify(seat));}
+async function refreshMine(){
+  const asked=mine;if(!asked)return;
+  const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
+  try{
+    const res=await rpc('waitlist_place',{p_token:asked.token},abort.signal);
+    if(!res.ok)throw new Error(res.status);
+    const seat=await res.json();
+    if(seat){keepMine({token:asked.token,...seat});minePanels.forEach(p=>showSpot(p,mine));return;}
+    // No longer on the list: forget the place and offer the form again.
+    mine=null;saved.drop('seer-seat');
+    minePanels.forEach(p=>{p.classList.remove('show','placed');p.querySelector('h3').textContent='The Seer has you.';p.previousElementSibling.classList.remove('hide');});minePanels.clear();
+  }catch(e){minePanels.forEach(p=>showSpot(p,asked,"Can't reach the queue. This is your last known place."));}
+  finally{clearTimeout(timeout);}
+}
+document.querySelectorAll('.success').forEach(success=>{
+  success.querySelector('h3').insertAdjacentHTML('afterend','<div class="spot"></div>');
+  success.querySelector('.share').insertAdjacentHTML('beforebegin','<div class="wl-form invite"><span></span><button type="button" class="btn btn-primary share-copy">Copy link</button></div>');
+});
+function tellOtherForms(box){
+  document.querySelectorAll('.wl').forEach(w=>{if(w!==box){const n=w.querySelector('.note');if(n&&!n.classList.contains('err'))n.textContent="You're already in — see you at launch.";}});
+}
+if(mine){
+  const box=document.getElementById('wlHero'),success=document.getElementById('successHero');
+  minePanels.add(success);showSpot(success,mine);
+  box.classList.add('hide');success.classList.add('show');tellOtherForms(box);
+  refreshMine();
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMine();});
+
 /* waitlist submit (all forms) */
 document.querySelectorAll('.share-copy').forEach(btn=>btn.addEventListener('click',async()=>{
+  const link=btn.closest('.invite')?.querySelector('span');
   let copied=true;
-  try{await navigator.clipboard.writeText('https://seer.coach/?ref=duo');}catch(e){copied=false;}
+  try{await navigator.clipboard.writeText(link?'https://'+link.textContent:'https://seer.coach/?ref=duo');}catch(e){copied=false;}
+  if(link&&!copied)getSelection().selectAllChildren(link);
   btn.dataset.label??=btn.textContent;
-  btn.textContent=copied?'Copied.':'Copy failed: seer.coach';
+  btn.textContent=copied?'Copied.':link?'Copy failed':'Copy failed: seer.coach';
   clearTimeout(btn.resetTimer);
   btn.resetTimer=setTimeout(()=>{btn.textContent=btn.dataset.label;},copied?2000:6000);
 }));
+const tokens=new Map(); // one per address, so a retry after a lost reply finds the same place
 function wire(boxId,successId){
   const box=document.getElementById(boxId),success=document.getElementById(successId);
   const form=box.querySelector('form'),input=box.querySelector('input'),note=box.querySelector('.note'),btn=box.querySelector('button');
@@ -1358,23 +1429,44 @@ function wire(boxId,successId){
     if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){note.className='note err';note.textContent='That email looks off. Try again.';input.setAttribute('aria-invalid','true');return;}
     input.removeAttribute('aria-invalid');
     note.className='note';btn.disabled=true;const orig=btn.textContent;btn.textContent='Sealing…';
-    function done(msg){
-      success.querySelector('p').textContent=msg||success.querySelector('p').textContent;
+    function done(msg,seat){
+      invite=null;saved.drop('seer-duo');
+      if(seat){
+        showSpot(success,seat);
+        // The first place on this device is the one it remembers.
+        if(!mine){
+          minePanels.add(success);
+          if(!keepMine(seat)){const sub=success.querySelector('.share-sub');sub.classList.add('warn');sub.textContent="This browser won't remember your place. Copy your link now.";}
+        }
+      }else success.querySelector('h3~p').textContent=msg||success.querySelector('h3~p').textContent;
       box.classList.add('hide');success.classList.add('show');success.focus();
       if(boxId==='wlCta'&&!REDUCED){ctaEye.classList.add('blink');setTimeout(()=>ctaEye.classList.remove('blink'),600);}
-      document.querySelectorAll('.wl').forEach(w=>{if(w!==box){const n=w.querySelector('.note');if(n&&!n.classList.contains('err'))n.textContent="You're already in — see you at launch.";}});
+      tellOtherForms(box);
       loadCount();
     }
     if(SUPABASE_URL.startsWith('__')){setTimeout(()=>done(),500);return;}
     // A stalled connection must not leave the button stuck; a repeat signup is safe (409).
     const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
     try{
-      const res=await fetch(`${SUPABASE_URL}/rest/v1/waitlist`,{method:'POST',signal:abort.signal,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email,source:box.dataset.source||'cta',referrer:document.referrer||null,user_agent:navigator.userAgent})});
+      const key=email.toLowerCase(),source=box.dataset.source||'cta',referrer=document.referrer||null;
+      if(!tokens.has(key))tokens.set(key,[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join(''));
+      const token=tokens.get(key);
+      // Your own link never counts for you.
+      const join=await rpc('join_waitlist',{p_email:email,p_token:token,p_invite:!mine&&isCode(invite)?invite:null,p_source:source,p_referrer:referrer,p_user_agent:navigator.userAgent},abort.signal);
+      if(join.ok){
+        const reply=await join.json();
+        if(reply.status==='joined'){done('',{token,...reply.seat});return;}
+        done("You're already on the list. The Seer doesn't forget.");return;
+      }
+      if(join.status!==404)throw new Error(join.status);
+      // 404: the queue isn't in the database yet, so join the plain list.
+      const res=await fetch(`${SUPABASE_URL}/rest/v1/waitlist`,{method:'POST',signal:abort.signal,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email,source,referrer,user_agent:navigator.userAgent})});
       if(res.ok){done();return;}
       if(res.status===409){done("You're already on the list. The Seer doesn't forget.");return;}
       throw new Error(res.status);
-    }catch(err){btn.disabled=false;btn.textContent=orig;note.className='note err';note.textContent='The veil flickered. Try once more.';}
-    finally{clearTimeout(timeout);}
+    }catch(err){note.className='note err';note.textContent='The veil flickered. Try once more.';}
+    // Also after success: the form comes back if this signup is later removed.
+    finally{clearTimeout(timeout);btn.disabled=false;btn.textContent=orig;}
   });
 }
 wire('wlHero','successHero');
