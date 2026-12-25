@@ -492,6 +492,14 @@ s.orb{position:absolute;inset:-1.5px;border-radius:inherit;padding:1.5px;pointer
 .btn-ghost .orb{--orbc:var(--pink)}
 .btn-primary .orb{--orbc:color-mix(in srgb,#fff 60%,#28D397)}
 
+/* phone: 44px targets; 16px fields stop iOS zooming in on focus */
+@media(max-width:760px){
+  .btn,.demo-controls .btn,.demo-tab,.d-jump{min-height:44px}
+  .d-jump{align-items:flex-end;padding-bottom:6px}
+  .fq-exit{padding:11px 0;margin-top:15px}
+  .wl-form input,.gate-form input{font-size:16px}
+}
+
 /* reveal */
 .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
 .rv.in{opacity:1;transform:none}
