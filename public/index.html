@@ -1293,9 +1293,12 @@ loadCount();
 
 /* waitlist submit (all forms) */
 document.querySelectorAll('.share-copy').forEach(btn=>btn.addEventListener('click',async()=>{
-  try{await navigator.clipboard.writeText('https://seer.coach/?ref=duo');}catch(e){}
-  const orig=btn.textContent;btn.textContent='Copied.';
-  setTimeout(()=>{btn.textContent=orig;},2000);
+  let copied=true;
+  try{await navigator.clipboard.writeText('https://seer.coach/?ref=duo');}catch(e){copied=false;}
+  btn.dataset.label??=btn.textContent;
+  btn.textContent=copied?'Copied.':'Copy failed: seer.coach';
+  clearTimeout(btn.resetTimer);
+  btn.resetTimer=setTimeout(()=>{btn.textContent=btn.dataset.label;},copied?2000:6000);
 }));
 function wire(boxId,successId){
   const box=document.getElementById(boxId),success=document.getElementById(successId);
