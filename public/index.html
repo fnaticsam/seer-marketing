@@ -1288,12 +1288,15 @@ function wire(boxId,successId){
       loadCount();
     }
     if(SUPABASE_URL.startsWith('__')){setTimeout(()=>done(),500);return;}
+    // A stalled connection must not leave the button stuck; a repeat signup is safe (409).
+    const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
     try{
-      const res=await fetch(`${SUPABASE_URL}/rest/v1/waitlist`,{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email,source:box.dataset.source||'cta',referrer:document.referrer||null,user_agent:navigator.userAgent})});
+      const res=await fetch(`${SUPABASE_URL}/rest/v1/waitlist`,{method:'POST',signal:abort.signal,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email,source:box.dataset.source||'cta',referrer:document.referrer||null,user_agent:navigator.userAgent})});
       if(res.ok){done();return;}
       if(res.status===409){done("You're already on the list. The Seer doesn't forget.");return;}
       throw new Error(res.status);
     }catch(err){btn.disabled=false;btn.textContent=orig;note.className='note err';note.textContent='The veil flickered. Try once more.';}
+    finally{clearTimeout(timeout);}
   });
 }
 wire('wlHero','successHero');
