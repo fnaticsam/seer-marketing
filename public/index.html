@@ -117,6 +117,10 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .hero .sub{color:var(--muted);font-size:clamp(15px,1.7vw,18px);font-weight:300;max-width:52ch;margin-top:18px;line-height:1.55}
 .hero .demo-link{margin-top:18px}
 
+/* scramble: the real word holds the space, random letters sit on top */
+.scr{position:relative;display:inline-block;color:transparent}
+.scr i{position:absolute;inset:0;font-style:normal;white-space:nowrap;color:#28D397}
+
 /* ── scrolling ribbon ── */
 .ribbon{position:relative;left:-5%;width:110%;overflow:hidden;padding:13px 0;margin:4px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:color-mix(in srgb,#28D397 6%,var(--card));transform:rotate(-1.3deg)}
 .ribbon-track{display:inline-flex;white-space:nowrap;will-change:transform;animation:marq 32s linear infinite;font-family:'JetBrains Mono',monospace;font-weight:400;font-size:12px;letter-spacing:.04em;color:var(--muted)}
@@ -963,12 +967,17 @@ addEventListener('scroll',()=>{nav.classList.toggle('solid',scrollY>20)},{passiv
   if(REDUCED)return;
   const el=document.querySelector('h1 .gt');if(!el)return;
   const final=el.textContent,chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ/\\<>·▓';let frame=0;
-  const q=final.split('').map((c,i)=>({c,start:i*2,end:i*2+12}));
+  const q=[];let i=0;el.textContent='';
+  final.split(' ').forEach((word,n)=>{
+    if(n){el.append(' ');i++;}
+    const box=document.createElement('span'),top=document.createElement('i');
+    box.className='scr';top.setAttribute('aria-hidden','true');box.append(word,top);el.append(box);
+    q.push({top,letters:[...word].map(c=>({c,start:i*2,end:i++*2+12}))});
+  });
   (function tick(){
-    let out='',done=0;
-    q.forEach(o=>{if(o.c===' '){out+=' ';done++;return;}if(frame>=o.end){out+=o.c;done++;}else if(frame>=o.start){out+=chars[Math.floor(Math.random()*chars.length)];}});
-    el.textContent=out;
-    if(done<q.length){frame++;requestAnimationFrame(tick);}else el.textContent=final;
+    let left=0;
+    q.forEach(({top,letters})=>{top.textContent=letters.map(o=>{if(frame>=o.end)return o.c;left++;return frame>=o.start?chars[Math.floor(Math.random()*chars.length)]:'';}).join('');});
+    if(left){frame++;requestAnimationFrame(tick);}else el.textContent=final;
   })();
 })();
 
