@@ -910,14 +910,16 @@ const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 (function(){
   const gate=document.getElementById('gate');
   const KEY='seer-gate', HASH='076a89c23179cedfc61171fe400ecf01fb76b9a48a68fb82dd0cd688d684d900';
-  if(localStorage.getItem(KEY)==='ok'){gate.remove();return;}
+  // Blocked browser storage throws: ask again next visit rather than break the page.
+  const store={get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},set(){try{localStorage.setItem(KEY,'ok');}catch(e){}}};
+  if(store.get()==='ok'){gate.remove();return;}
   document.body.classList.add('gated');scrollTo(0,0);
   const box=gate.querySelector('.gate-box'),form=gate.querySelector('form'),input=gate.querySelector('input'),note=gate.querySelector('.gate-note');
   async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
   form.addEventListener('submit',async e=>{
     e.preventDefault();
     if(await sha(input.value.trim().toLowerCase())===HASH){
-      localStorage.setItem(KEY,'ok');
+      store.set();
       document.body.classList.remove('gated');
       gate.classList.add('off');
       setTimeout(()=>gate.remove(),600);
@@ -1316,12 +1318,15 @@ function wire(boxId,successId){
       loadCount();
     }
     if(SUPABASE_URL.startsWith('__')){setTimeout(()=>done(),500);return;}
+    // A stalled connection must not leave the button stuck; a repeat signup is safe (409).
+    const abort=new AbortController(),timeout=setTimeout(()=>abort.abort(),15000);
     try{
-      const res=await fetch(`${SUPABASE_URL}/rest/v1/waitlist`,{method:'POST',headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email,source:box.dataset.source||'cta',referrer:document.referrer||null,user_agent:navigator.userAgent})});
+      const res=await fetch(`${SUPABASE_URL}/rest/v1/waitlist`,{method:'POST',signal:abort.signal,headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},body:JSON.stringify({email,source:box.dataset.source||'cta',referrer:document.referrer||null,user_agent:navigator.userAgent})});
       if(res.ok){done();return;}
       if(res.status===409){done("You're already on the list. The Seer doesn't forget.");return;}
       throw new Error(res.status);
     }catch(err){btn.disabled=false;btn.textContent=orig;note.className='note err';note.textContent='The veil flickered. Try once more.';}
+    finally{clearTimeout(timeout);}
   });
 }
 wire('wlHero','successHero');

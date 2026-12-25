@@ -458,12 +458,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
 (function(){
   const gate=document.getElementById('gate');
   const KEY='seer-gate', HASH='076a89c23179cedfc61171fe400ecf01fb76b9a48a68fb82dd0cd688d684d900';
-  if(localStorage.getItem(KEY)==='ok'){gate.classList.add('off');return;}
+  // Blocked browser storage throws: ask again next visit rather than break the page.
+  const store={get(){try{return localStorage.getItem(KEY);}catch(e){return null;}},set(){try{localStorage.setItem(KEY,'ok');}catch(e){}}};
+  if(store.get()==='ok'){gate.classList.add('off');return;}
   const form=gate.querySelector('form'),input=gate.querySelector('input');
   async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
   form.addEventListener('submit',async e=>{
     e.preventDefault();
-    if(await sha(input.value.trim().toLowerCase())===HASH){localStorage.setItem(KEY,'ok');gate.classList.add('off');}
+    if(await sha(input.value.trim().toLowerCase())===HASH){store.set();gate.classList.add('off');}
     else input.select();
   });
   input.focus();
