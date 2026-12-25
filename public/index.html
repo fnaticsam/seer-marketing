@@ -160,11 +160,13 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .demo-shell.paused .demo-tab.playing::after{animation-play-state:paused}
 @keyframes demoProgress{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .demo-tab .short{display:none}
-.demo-stage{min-height:430px}
+.demo-stage{min-height:430px;display:grid;grid-template-columns:minmax(0,1fr)}
+/* stacked, so the stage is as tall as its tallest tab and the page never jumps */
+.demo-stage>.demo-panel{grid-area:1/1}
 .demo-panel{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);min-height:430px}
 .demo-panel.profile{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}
 .demo-panel.three{grid-template-columns:minmax(0,3fr) minmax(0,6.5fr) minmax(0,3fr)}
-.demo-panel[hidden]{display:none}
+.demo-panel[hidden]{visibility:hidden}
 /* draft side rails + centre feed */
 .dg-side{padding:18px 14px;display:flex;flex-direction:column;gap:8px;justify-content:center;border-right:1px solid var(--line-soft);min-width:0}
 .dg-side.red{border-right:0;border-left:1px solid var(--line-soft)}
@@ -289,6 +291,7 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .d-flag.f-ok{color:var(--pink-soft);border:1px solid rgba(40,211,151,.35);background:rgba(40,211,151,.08)}
 .d-flags.in .d-flag{opacity:1}
 .d-flags.in .d-flag:nth-child(2){transition-delay:.3s}
+#panel-post .dc{padding-bottom:40px}
 .demo-cta{display:inline-block;margin-top:7px;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;color:var(--pink);opacity:0;transition:opacity .5s}
 .demo-cta.in{opacity:1}
 .demo-cta[hidden]{display:none}
@@ -296,7 +299,8 @@ nav.solid{background:rgba(18,20,22,.94);border-bottom:1px solid var(--line)}
 .demo-exit{margin-top:38px;display:flex;flex-direction:column;align-items:center;gap:14px}
 .demo-exit .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
 @media(max-width:720px){
-  .demo-panel{grid-template-columns:1fr;min-height:0}
+  .demo-panel,.demo-panel.profile{grid-template-columns:minmax(0,1fr);min-height:0}
+  .d-map{max-width:160px}
   .demo-stage{min-height:520px}
   .dg{border-right:0;border-bottom:1px solid var(--line-soft);padding:16px;gap:10px}
   .d-full{display:none}
